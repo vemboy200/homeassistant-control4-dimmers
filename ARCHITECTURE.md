@@ -152,11 +152,13 @@ HA Device: "Kitchen Dimmer"
 ├── sensor.kitchen_dimmer_voltage         #   (also current, apparent power,
 ├── sensor.kitchen_dimmer_power_factor    #   and two disabled raw fields)
 │
+├── sensor.kitchen_dimmer_boot_count      # DIAGNOSTIC, disabled by default
+│
 └── number.kitchen_dimmer_click_ramp_up   # dimming table, one per param
       (9 total, CONFIG category, disabled by default)
 ```
 
-Load sensors are created the first time a device publishes `c4_load_power`. Dimming numbers are created only for a load-bearing type (dimmer or keypad dimmer) that isn't a relay, so keypads, the outlet and relay switches get none even if a raw `c4.dm.tv` command makes the converter publish `c4_tv_*` for them; on first sight the manager sends `c4_read_dimming` (spaced 5 s apart across devices) unless Z2M already has `c4_tv_*` cached. A write sends `c4_cmd` `c4.dm.tv 00 <param> <value>`, and the converter reads that param back and publishes the new `c4_tv_<param>`.
+Load sensors are created the first time a device publishes `c4_load_power`, and the boot count sensor (every device type) the first time it publishes `boot_count`. Dimming numbers are created only for a load-bearing type (dimmer or keypad dimmer) that isn't a relay, so keypads, the outlet and relay switches get none even if a raw `c4.dm.tv` command makes the converter publish `c4_tv_*` for them; on first sight the manager sends `c4_read_dimming` (spaced 5 s apart across devices) unless Z2M already has `c4_tv_*` cached. A write sends `c4_cmd` `c4.dm.tv 00 <param> <value>`, and the converter reads that param back and publishes the new `c4_tv_<param>`.
 
 ### Relay-only switch (e.g., Z2M name "Bath Fan", C4-SW120277)
 

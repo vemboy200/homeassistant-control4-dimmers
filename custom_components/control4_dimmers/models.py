@@ -31,7 +31,9 @@ _RAW_MAX_NESTED_JSON = 1024
 _ACTION_MAX_LEN = 64
 # Keys whose value an entity reports as a number. A string, NaN or
 # Infinity here would make Home Assistant's sensor or number entity raise.
-_NUMERIC_KEY_RE = re.compile(r"ambient_light|c4_load_[a-z0-9_]+|c4_tv_[0-9a-f]{2}")
+_NUMERIC_KEY_RE = re.compile(
+    r"ambient_light|boot_count|c4_load_[a-z0-9_]+|c4_tv_[0-9a-f]{2}"
+)
 
 
 @dataclass

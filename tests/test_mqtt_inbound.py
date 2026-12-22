@@ -254,6 +254,7 @@ class TestValueValidation:
             ("ambient_light", "x"),
             ("ambient_light", -math.inf),
             ("c4_tv_01", "fast"),
+            ("boot_count", "60"),
             ("brightness", 999),
             ("brightness", -1),
             ("brightness", "200"),

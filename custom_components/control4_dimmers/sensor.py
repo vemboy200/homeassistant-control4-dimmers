@@ -1,11 +1,12 @@
 """
 Sensor platform for Control4 Dimmers.
 
-Four sensor entity types:
+Five sensor entity types:
   - Control4DeviceSensor: lightweight device anchor (primary entity)
   - Control4AmbientLightSensor: ambient light level from the device's sensor
   - Control4AuditSensor: one per config entry, config audit coverage
   - Control4LoadSensor: electrical readings the device reports with its load
+  - Control4BootCountSensor: how often the device has started
 """
 
 from __future__ import annotations
@@ -95,6 +96,16 @@ LOAD_SENSORS: tuple[SensorEntityDescription, ...] = (
     ),
 )
 
+# Published by the converter from the device's own report, on change only.
+BOOT_COUNT_SENSOR = SensorEntityDescription(
+    key="boot_count",
+    name="Boot count",
+    icon="mdi:restart",
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    entity_registry_enabled_default=False,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -110,6 +121,7 @@ async def async_setup_entry(
     known_anchors: set[str] = set()
     known_ambient: set[str] = set()
     known_load: set[str] = set()
+    known_boot_count: set[str] = set()
 
     # One integration-level coverage sensor per entry (issue #199).
     async_add_entities([Control4AuditSensor(manager, entry.entry_id)])
@@ -128,6 +140,12 @@ async def async_setup_entry(
         if not manager.has_load(ieee):
             return False
         return "c4_load_power" in state.raw or registered
+
+    def _has_boot_count(ieee: str, state: DeviceState) -> bool:
+        # Like the load readings, the registry remembers it after a reload.
+        return "boot_count" in state.raw or manager.is_registered(
+            "sensor", f"{ieee}_boot_count"
+        )
 
     def _check_new_devices() -> None:
         new_entities: list[SensorEntity] = []
@@ -165,6 +183,18 @@ async def async_setup_entry(
                         description=description,
                     )
                     for description in LOAD_SENSORS
+                )
+            # Created on the first report, so an older image makes none.
+            if ieee not in known_boot_count and _has_boot_count(ieee, state):
+                known_boot_count.add(ieee)
+                new_entities.append(
+                    Control4BootCountSensor(
+                        manager=manager,
+                        ieee_address=ieee,
+                        friendly_name=state.friendly_name,
+                        model_id=state.model_id,
+                        description=BOOT_COUNT_SENSOR,
+                    )
                 )
         if new_entities:
             async_add_entities(new_entities)
@@ -303,8 +333,8 @@ class Control4AmbientLightSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class Control4LoadSensor(RestoreSensor):
-    """One electrical reading reported by a device with a load."""
+class Control4ReportedSensor(RestoreSensor):
+    """A value the device reports by itself, restored until the next report."""
 
     _attr_should_poll = False
     _attr_has_entity_name = True
@@ -317,7 +347,7 @@ class Control4LoadSensor(RestoreSensor):
         model_id: str,
         description: SensorEntityDescription,
     ) -> None:
-        """Initialize the load sensor entity."""
+        """Initialize the sensor entity."""
         self.entity_description = description
         self._manager = manager
         self._ieee = ieee_address
@@ -354,6 +384,14 @@ class Control4LoadSensor(RestoreSensor):
     def _on_manager_update(self) -> None:
         """Refresh state when new data arrives."""
         self.async_write_ha_state()
+
+
+class Control4LoadSensor(Control4ReportedSensor):
+    """One electrical reading reported by a device with a load."""
+
+
+class Control4BootCountSensor(Control4ReportedSensor):
+    """How often the device has started, counted by the device itself."""
 
 
 class Control4AuditSensor(SensorEntity):

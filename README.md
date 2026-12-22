@@ -557,6 +557,12 @@ The device pushes a reading when its load changes (on, off, or a new level), so 
 
 The integration reads each device's dimming table once and Zigbee2MQTT keeps the values, so restarting HA doesn't read them again (a device that has never answered the read is asked again after each restart). Changing a setting writes it to the device and reads it back. After a restart or integration reload, each setting shows its last value until the device reports again. Only dimmers and keypad dimmers get dimming settings: relay switches (C4-SW120277), keypads and the outlet have no load to dim.
 
+### Boot count
+
+Each device counts how often it has started. The **Boot count** sensor shows that number, so a device that keeps restarting is easy to spot. It's a diagnostic sensor and disabled by default. It needs a Zigbee2MQTT image whose Control4 converter publishes `boot_count`; with an older image the sensor is never created.
+
+The number can include starts from before the device joined your network, so look at whether it goes up, not at how high it is.
+
 ### Ambient light
 
 Wall switches with a light sensor (the small window at the bottom of the paddle) get an **Ambient Light** sensor. Confirmed on the C4-APD120, C4-KD120, C4-SW120277 and C4-KC120277 (on a keypad, covering the faceplate takes the reading from 255 in a lit room to 0). It needs a Zigbee2MQTT image whose Control4 converter publishes `ambient_light`; with an older image the sensor stays unknown.
